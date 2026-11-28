@@ -19,21 +19,53 @@ const NEBLINA_META_PRODUTO = '_neblina_produto_id';
 const NEBLINA_META_LIVRO   = '_neblina_livro_id';
 
 /**
- * Loja aberta pra compra? Fechada por padrão: as fichas mostram "Disponível em breve",
- * o link do carrinho some e carrinho/checkout voltam pro catálogo.
- * Abrir (local ou no lançamento): define('NEBLINA_LOJA_ABERTA', true); no wp-config.php.
+ * Estado da loja, definido no wp-config.php:
+ * - sem constante: FECHADA. Fichas mostram "Disponível em breve", sem link de carrinho,
+ *   carrinho/checkout voltam pro catálogo.
+ * - define('NEBLINA_LOJA_PREVIA', true): PRÉVIA. Dá pra colocar no carrinho e ver o
+ *   checkout, mas nenhum pedido é criado (aviso no carrinho e no checkout).
+ * - define('NEBLINA_LOJA_ABERTA', true): ABERTA, vendendo de verdade (local e lançamento).
  */
 function neblina_loja_aberta() {
     return defined('NEBLINA_LOJA_ABERTA') && NEBLINA_LOJA_ABERTA;
 }
 
-add_filter('woocommerce_is_purchasable', fn($ok) => $ok && neblina_loja_aberta());
+function neblina_loja_previa() {
+    return !neblina_loja_aberta() && defined('NEBLINA_LOJA_PREVIA') && NEBLINA_LOJA_PREVIA;
+}
+
+/** Carrinho e checkout visíveis (loja aberta ou em prévia). */
+function neblina_loja_visivel() {
+    return neblina_loja_aberta() || neblina_loja_previa();
+}
+
+add_filter('woocommerce_is_purchasable', fn($ok) => $ok && neblina_loja_visivel());
 
 add_action('template_redirect', function () {
-    if (neblina_loja_aberta() || !in_array(get_query_var('neblina_route'), ['cart', 'checkout'], true)) return;
+    if (neblina_loja_visivel() || !in_array(get_query_var('neblina_route'), ['cart', 'checkout'], true)) return;
     wp_safe_redirect(neblina_url('livros'));
     exit;
 }, 5);
+
+// Prévia: nenhum pedido é criado, nem pelo checkout clássico nem pela Store API.
+add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
+    if (!neblina_loja_aberta()) $errors->add('neblina_previa', neblina_i('preview_no_order'));
+}, 10, 2);
+add_filter('rest_endpoints', function ($endpoints) {
+    if (!neblina_loja_aberta()) {
+        foreach (array_keys($endpoints) as $rota) {
+            if (strpos($rota, '/wc/store/v1/checkout') === 0) unset($endpoints[$rota]);
+        }
+    }
+    return $endpoints;
+});
+$neblina_aviso_previa = function () {
+    if (neblina_loja_previa()) {
+        printf('<div class="woocommerce-info neblina-previa" role="status">%s</div>', esc_html(neblina_i('preview_notice')));
+    }
+};
+add_action('woocommerce_before_cart', $neblina_aviso_previa);
+add_action('woocommerce_before_checkout_form', $neblina_aviso_previa, 5);
 
 // Rastreio de origem das vendas do Woo (cookies sbjs_*) desligado: são cookies de
 // análise, que pela lei da UE pedem consentimento, e o site não tem aviso de cookies.
@@ -283,7 +315,7 @@ add_action('wp_enqueue_scripts', function () {
  * Quantidade de livros no carrinho (para o link do header).
  */
 function neblina_cart_count() {
-    if (!neblina_loja_aberta()) return 0;
+    if (!neblina_loja_visivel()) return 0;
     return function_exists('WC') && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 }
 
