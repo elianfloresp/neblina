@@ -119,7 +119,8 @@
   gap: 0 70px;
   align-items: start;
 
-  > .woocommerce-notices-wrapper { grid-column: 1 / -1; }
+  > .woocommerce-notices-wrapper,
+  > .neblina-previa { grid-column: 1 / -1; }
 }
 
 .cart-items {
