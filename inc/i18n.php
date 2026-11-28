@@ -156,6 +156,8 @@ function neblina_i($key) {
             'about_book'       => ['es' => 'Sobre el libro',               'pt' => 'Sobre o livro'],
             'buy_disabled'     => ['es' => 'Comprar libro',                'pt' => 'Comprar'],
             'buy_soon'         => ['es' => 'Disponible próximamente.',     'pt' => 'Disponível em breve.'],
+            'preview_notice'   => ['es' => 'Vista previa de la tienda: puedes probar el carrito y el pago, pero todavía no se realizan pedidos.', 'pt' => 'Prévia da loja: dá pra testar o carrinho e o pagamento, mas ainda não são feitos pedidos.'],
+            'preview_no_order' => ['es' => 'La tienda aún no está abierta: este pedido no se ha realizado.', 'pt' => 'A loja ainda não está aberta: este pedido não foi feito.'],
             'add_to_cart'      => ['es' => 'Añadir al carrito',            'pt' => 'Adicionar ao carrinho'],
             'added_to_cart'    => ['es' => 'Libro añadido al carrito.',    'pt' => 'Livro adicionado ao carrinho.'],
             'see_cart'         => ['es' => 'Ver carrito',                  'pt' => 'Ver carrinho'],
