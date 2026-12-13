@@ -164,17 +164,23 @@ add_filter('woocommerce_allow_switching_email_locale', function ($allow, $email)
 add_action('woocommerce_email', function ($mailer) {
     foreach ($mailer->get_emails() as $email) {
         if (!$email->is_customer_email()) continue;
-        add_filter('woocommerce_email_recipient_' . $email->id, function ($recipient, $order, $email) {
+        $entra_no_idioma = function ($recipient, $order, $email) {
             $id = spl_object_id($email);
             if (($GLOBALS['neblina_email_locale'][$id] ?? '') === 'pendente' && $order instanceof WC_Order) {
                 neblina_order_locale_push($order);
                 // O Woo guarda o assunto/título padrão na 1ª leitura (WC_Settings_API::get_option);
                 // recarrega pra não reaproveitar o texto de outro idioma (ex.: vários pedidos de uma vez).
+                $email->init_form_fields(); // refaz os padrões (ex.: frase final) no idioma do pedido
                 $email->init_settings();
                 $GLOBALS['neblina_email_locale'][$id] = 'trocado';
             }
             return $recipient;
-        }, 10, 3);
+        };
+        add_filter('woocommerce_email_recipient_' . $email->id, $entra_no_idioma, 10, 3);
+        // O reembolso parcial usa o mesmo e-mail do total, mas troca o id na hora de enviar.
+        if ($email->id === 'customer_refunded_order') {
+            add_filter('woocommerce_email_recipient_customer_partially_refunded_order', $entra_no_idioma, 10, 3);
+        }
     }
 });
 

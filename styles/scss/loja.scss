@@ -259,15 +259,23 @@ form.woocommerce-checkout {
     border-bottom: 1px solid var(--line);
 
     > label { display: inline; margin-left: 8px; color: var(--ink); font-size: 15px; }
+    &:only-child > label { margin-left: 0; } // um método só: o Woo esconde a bolinha
   }
   .payment_box {
     margin-top: 10px;
     padding: 14px 16px;
-    background: var(--paper);
+    background: var(--pay-paper, var(--paper)); // --pay-*: ver troca de tema em main.js
     font-size: 14px;
-    color: var(--muted);
+    color: var(--pay-muted, var(--muted));
     p { margin: 0; }
+    p + fieldset { margin-top: 14px; }
   }
+
+  // Campo de cartão do Stripe: as cores e fontes ele copia dos campos da loja.
+  .wc-upe-form { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; }
+  // Campo invisível que o Stripe usa de molde; largo demais, criava rolagem horizontal.
+  #wc-stripe-hidden-style-input { left: 0 !important; width: 1px !important; }
+
   .place-order { margin: 0; }
   #place_order { width: 100%; }
 }

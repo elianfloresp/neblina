@@ -47,6 +47,14 @@
 
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
+      // Checkout: o campo do cartão (Stripe) copia as cores só ao abrir a página.
+      // A caixa em volta guarda essas cores, pra continuar legível depois da troca.
+      if (document.querySelector('.wc-upe-form') && !html.style.getPropertyValue('--pay-paper')) {
+        const cores = getComputedStyle(html);
+        ['paper', 'muted'].forEach(function (cor) {
+          html.style.setProperty('--pay-' + cor, cores.getPropertyValue('--' + cor).trim());
+        });
+      }
       const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       html.setAttribute('data-theme', next);
       try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* localStorage pode falhar */ }
