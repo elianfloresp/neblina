@@ -66,3 +66,4 @@ require NEBLINA_DIR . '/inc/stripe.php';
 require NEBLINA_DIR . '/inc/pedidos.php';
 require NEBLINA_DIR . '/inc/admin.php';
 require NEBLINA_DIR . '/inc/seguranca.php';
+require NEBLINA_DIR . '/inc/manutencao.php';
