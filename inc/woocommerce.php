@@ -54,7 +54,8 @@ add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
 add_filter('rest_endpoints', function ($endpoints) {
     if (!neblina_loja_aberta()) {
         foreach (array_keys($endpoints) as $rota) {
-            if (strpos($rota, '/wc/store/v1/checkout') === 0) unset($endpoints[$rota]);
+            // Com e sem versão: o Woo atende em /wc/store/v1/checkout e também em /wc/store/checkout.
+            if (preg_match('#^/wc/store(/v\d+)?/checkout#', $rota)) unset($endpoints[$rota]);
         }
     }
     return $endpoints;
@@ -92,8 +93,10 @@ function neblina_product_book_id($product) {
 
 /**
  * Cria ou atualiza o produto a partir do livro.
+ * O estoque do livro só entra em produto novo ou quando o editor mudou o número
+ * ($com_estoque); fora isso vale o do produto, que baixa a cada venda.
  */
-function neblina_sync_book_product($livro_id) {
+function neblina_sync_book_product($livro_id, $com_estoque = true) {
     $livro = get_post($livro_id);
     if (!$livro || $livro->post_type !== 'livro' || !function_exists('wc_get_product')) return;
     if (in_array($livro->post_status, ['auto-draft', 'inherit'], true)) return;
@@ -110,8 +113,10 @@ function neblina_sync_book_product($livro_id) {
     $product->set_catalog_visibility('hidden');
     $product->set_regular_price($preco === '' || $preco === null ? '' : wc_format_decimal($preco));
     $product->set_manage_stock(true);
-    // Valor gravado, não get_field(): o filtro abaixo devolveria o estoque antigo do produto.
-    $product->set_stock_quantity((int) get_post_meta($livro_id, 'venda_estoque', true));
+    if ($com_estoque || !$product->get_id()) {
+        // Valor gravado, não get_field(): o filtro abaixo devolveria o estoque antigo do produto.
+        $product->set_stock_quantity((int) get_post_meta($livro_id, 'venda_estoque', true));
+    }
     $product->set_weight($peso === '' || $peso === null ? '' : wc_format_decimal($peso));
     $product->set_image_id(get_post_thumbnail_id($livro_id));
     $product->set_tax_status('taxable');
@@ -132,9 +137,16 @@ function neblina_sync_book_product($livro_id) {
 // Roda depois do ACF gravar os campos do livro.
 add_action('acf/save_post', function ($post_id) {
     if (is_numeric($post_id) && get_post_type($post_id) === 'livro') {
-        neblina_sync_book_product((int) $post_id);
+        // Número igual ao que a tela mostrava = o editor não mexeu no estoque. Não regrava,
+        // pra não desfazer uma venda que entrou enquanto a tela estava aberta.
+        $visto   = $_POST['neblina_estoque_visto'] ?? null;
+        $gravado = (string) (int) get_post_meta($post_id, 'venda_estoque', true);
+        neblina_sync_book_product((int) $post_id, !is_string($visto) || $visto !== $gravado);
     }
 }, 20);
+add_action('acf/render_field/name=venda_estoque', function ($field) {
+    printf('<input type="hidden" name="neblina_estoque_visto" value="%d">', (int) $field['value']);
+});
 
 // Publicar / despublicar / lixeira pela listagem também chega no produto.
 add_action('transition_post_status', function ($new, $old, $post) {
@@ -145,7 +157,7 @@ add_action('transition_post_status', function ($new, $old, $post) {
         $product->delete(false);
     } elseif ($old === 'trash') {
         wp_untrash_post($product->get_id());
-        neblina_sync_book_product($post->ID);
+        neblina_sync_book_product($post->ID, false);
     } else {
         $product->set_status($new === 'publish' ? 'publish' : 'draft');
         $product->save();

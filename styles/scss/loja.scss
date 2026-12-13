@@ -264,9 +264,9 @@ form.woocommerce-checkout {
   .payment_box {
     margin-top: 10px;
     padding: 14px 16px;
-    background: var(--paper);
+    background: var(--pay-paper, var(--paper)); // --pay-*: ver troca de tema em main.js
     font-size: 14px;
-    color: var(--muted);
+    color: var(--pay-muted, var(--muted));
     p { margin: 0; }
     p + fieldset { margin-top: 14px; }
   }
