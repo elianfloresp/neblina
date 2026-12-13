@@ -271,8 +271,11 @@ add_filter('document_title_parts', function ($parts) {
 // Textos que o Woo guarda num idioma só (opções do banco) seguem o idioma da página.
 add_filter('woocommerce_get_privacy_policy_text', fn() => neblina_i('privacy_text'));
 add_filter('woocommerce_gateway_title', function ($title, $gateway_id) {
-    return $gateway_id === 'bacs' ? neblina_i('bacs_title') : $title;
+    $titulos = ['bacs' => 'bacs_title', 'stripe' => 'card_title'];
+    return isset($titulos[$gateway_id]) ? neblina_i($titulos[$gateway_id]) : $title;
 }, 10, 2);
+// Sem ícone ao lado do título: o campo do cartão (Stripe) já mostra as bandeiras.
+add_filter('woocommerce_gateway_icon', fn($icon, $gateway_id) => $gateway_id === 'stripe' ? '' : $icon, 10, 2);
 add_filter('woocommerce_gateway_description', function ($description, $gateway_id) {
     return $gateway_id === 'bacs' ? neblina_i('bacs_description') : $description;
 }, 10, 2);

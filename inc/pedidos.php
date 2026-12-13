@@ -170,6 +170,7 @@ add_action('woocommerce_email', function ($mailer) {
                 neblina_order_locale_push($order);
                 // O Woo guarda o assunto/título padrão na 1ª leitura (WC_Settings_API::get_option);
                 // recarrega pra não reaproveitar o texto de outro idioma (ex.: vários pedidos de uma vez).
+                $email->init_form_fields(); // refaz os padrões (ex.: frase final) no idioma do pedido
                 $email->init_settings();
                 $GLOBALS['neblina_email_locale'][$id] = 'trocado';
             }

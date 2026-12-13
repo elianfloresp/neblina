@@ -182,6 +182,7 @@ function neblina_i($key) {
             'order_title'      => ['es' => 'Gracias por<br>tu compra.',    'pt' => 'Obrigado pela<br>sua compra.'],
             'remove'           => ['es' => 'Quitar',                       'pt' => 'Remover'],
             'privacy_text'     => ['es' => 'Usaremos tus datos personales para procesar tu pedido y enviarte los libros.', 'pt' => 'Usaremos seus dados pessoais para processar o pedido e enviar os livros.'],
+            'card_title'       => ['es' => 'Tarjeta de crédito o débito',  'pt' => 'Cartão de crédito ou débito'],
             'bacs_title'       => ['es' => 'Transferencia bancaria',       'pt' => 'Transferência bancária'],
             'tracking_title'   => ['es' => 'Tu pedido está en camino',     'pt' => 'Seu pedido está a caminho'],
             'tracking_link'    => ['es' => 'Seguir el envío',              'pt' => 'Acompanhar o envio'],
