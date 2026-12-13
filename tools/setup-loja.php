@@ -25,7 +25,7 @@ if (!class_exists('WooCommerce')) {
 $eu = WC()->countries->get_european_union_countries();
 
 $options = [
-    // Sede da editora (o Stripe também lê daqui ao conectar)..
+    // Sede da editora (o Stripe também lê daqui ao conectar).
     'woocommerce_store_address'           => 'Rua Dom Dinis, 53',
     'woocommerce_store_address_2'         => '',
     'woocommerce_store_city'              => 'Foros de Salvaterra',
