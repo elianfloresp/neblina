@@ -376,3 +376,28 @@ form.woocommerce-checkout {
   .woocommerce-billing-fields__field-wrapper,
   .woocommerce-shipping-fields__field-wrapper { grid-template-columns: 1fr; }
 }
+
+// Ajuda com o pedido (inc/suporte.php)
+.neblina-ajuda {
+  margin-top: 36px;
+  padding: 18px 22px;
+  border-left: 3px solid var(--royal);
+  background: var(--soft);
+  font-size: 15px;
+  color: var(--text);
+
+  p { margin: 0; }
+  .neblina-ajuda-title { margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+  a { border-bottom: 1px solid; }
+  a:hover { color: var(--hover-ink); }
+}
+
+.neblina-ajuda-checkout {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+
+  a { color: var(--text); border-bottom: 1px solid; }
+  a:hover { color: var(--hover-ink); }
+}

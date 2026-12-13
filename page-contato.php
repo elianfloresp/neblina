@@ -19,7 +19,7 @@ $email    = 'hola@editorialneblina.com';
         <div class="contact-item">
             <span class="eyebrow"><?php echo $pt ? 'E-MAIL EDITORIAL' : 'CORREO EDITORIAL'; ?></span>
             <h2><a class="text-link" href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a></h2>
-            <p><?php echo $pt ? 'Para conversas editoriais e institucionais.' : 'Para conversaciones editoriales e institucionales.'; ?></p>
+            <p><?php echo $pt ? 'Para conversas editoriais e institucionais e ajuda com pedidos.' : 'Para conversaciones editoriales e institucionales y ayuda con pedidos.'; ?></p>
         </div>
 
         <div class="contact-item">
