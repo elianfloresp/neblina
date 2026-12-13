@@ -5,8 +5,10 @@
  * Uso (só linha de comando):
  *   php wp-content/themes/neblina/tools/setup-loja.php
  *
- * ⚠️ FICTÍCIO até o cliente confirmar: endereço da loja, valores de frete,
- *    alíquota de IVA e dados bancários. Estão marcados com "FICTÍCIO" abaixo.
+ * Empresa vendedora portuguesa (EDITORA NEBLINA, NIF 519120000). IVA conforme o
+ * contador (Carlos, 11/11/2026). Ainda FICTÍCIO: valores de frete e código postal.
+ *
+ * Pagamento: Stripe, configurado à parte em tools/setup-stripe.php.
  */
 
 if (PHP_SAPI !== 'cli') exit;
@@ -23,11 +25,12 @@ if (!class_exists('WooCommerce')) {
 $eu = WC()->countries->get_european_union_countries();
 
 $options = [
-    // Endereço da loja — FICTÍCIO (base em Madri)
-    'woocommerce_store_address'           => 'Calle de Ejemplo, 1',
-    'woocommerce_store_city'              => 'Madrid',
-    'woocommerce_store_postcode'          => '28001',
-    'woocommerce_default_country'         => 'ES:M',
+    // Sede da editora (o Stripe também lê daqui ao conectar). Falta o código postal.
+    'woocommerce_store_address'           => 'Rua Dom Dinis, 53',
+    'woocommerce_store_address_2'         => '',
+    'woocommerce_store_city'              => 'Foros de Salvaterra',
+    'woocommerce_store_postcode'          => '',
+    'woocommerce_default_country'         => 'PT',
 
     // Vende e entrega só na União Europeia
     'woocommerce_allowed_countries'       => 'specific',
@@ -95,29 +98,34 @@ if (get_option('woocommerce_custom_orders_table_created') === 'yes'
 }
 
 // -----------------------------------------------------------------
-// IVA — FICTÍCIO: 4% (tipo superreducido de livros na Espanha).
-// Confirmar com o contador, inclusive vendas para outros países da UE (OSS).
+// IVA — livros, taxa reduzida portuguesa: 6% para toda a UE enquanto as vendas
+// para outros países da UE ficarem abaixo de 10.000 €/ano (contador, 11/11/2026).
+// Passando disso, cada país leva a própria taxa (OSS): trocar as linhas abaixo.
+// O frete leva a mesma taxa do livro.
+// B2B com NIF europeu válido (0%) ainda não entra: precisa validar o NIF no VIES.
 // -----------------------------------------------------------------
+$iva = 6;
 global $wpdb;
 $wpdb->query("DELETE FROM {$wpdb->prefix}woocommerce_tax_rates WHERE tax_rate_name = 'IVA'");
-WC_Tax::_insert_tax_rate([
-    'tax_rate_country'  => 'ES',
-    'tax_rate'          => '4.0000', // = $iva_es no frete, abaixo
-    'tax_rate_name'     => 'IVA',
-    'tax_rate_priority' => 1,
-    'tax_rate_compound' => 0,
-    'tax_rate_shipping' => 1,
-    'tax_rate_order'    => 0,
-    'tax_rate_class'    => '',
-]);
-echo "IVA: 4% ES\n";
+foreach ($eu as $i => $pais) {
+    WC_Tax::_insert_tax_rate([
+        'tax_rate_country'  => $pais,
+        'tax_rate'          => number_format($iva, 4, '.', ''),
+        'tax_rate_name'     => 'IVA',
+        'tax_rate_priority' => 1,
+        'tax_rate_compound' => 0,
+        'tax_rate_shipping' => 1,
+        'tax_rate_order'    => $i,
+        'tax_rate_class'    => '',
+    ]);
+}
+echo "IVA: {$iva}% em " . count($eu) . " países da UE\n";
 
 // -----------------------------------------------------------------
 // Frete — FICTÍCIO. A ordem importa: o WooCommerce usa a primeira zona que bate.
 // Valores abaixo são o preço final pro cliente. O WooCommerce soma IVA ao frete,
-// então na Espanha o custo gravado é o valor sem o IVA (4,90 € → 4,7115 + 4%).
+// então o custo gravado é o valor sem o IVA (4,90 € → 4,6226 + 6%).
 // -----------------------------------------------------------------
-$iva_es = 4;
 foreach (WC_Shipping_Zones::get_zones() as $z) {
     WC_Shipping_Zones::delete_zone($z['zone_id']);
 }
@@ -152,7 +160,7 @@ foreach ($zonas as $ordem => $z) {
     foreach ($z['metodos'] as [$tipo, $titulo, $valor]) {
         $instance = $zone->add_shipping_method($tipo);
         $key      = "woocommerce_{$tipo}_{$instance}_settings";
-        $custo    = $z['paises'] === ['ES'] ? round($valor / (1 + $iva_es / 100), 4) : $valor;
+        $custo    = round($valor / (1 + $iva / 100), 4);
         $settings = $tipo === 'free_shipping'
             ? ['title' => $titulo, 'requires' => 'min_amount', 'min_amount' => $valor, 'ignore_discounts' => 'no']
             : ['title' => $titulo, 'tax_status' => 'taxable', 'cost' => (string) $custo];
@@ -162,28 +170,13 @@ foreach ($zonas as $ordem => $z) {
 }
 
 // -----------------------------------------------------------------
-// Pagamento — por enquanto só transferência bancária, pra testar pedidos.
-// Gateway real (Stripe etc.) entra quando o cliente tiver a conta.
+// Pagamento: só Stripe (tools/setup-stripe.php). Desliga os outros.
 // -----------------------------------------------------------------
-update_option('woocommerce_bacs_settings', [
-    'enabled'      => 'yes',
-    'title'        => 'Transferencia bancaria',
-    'description'  => 'Realiza el pago por transferencia. Tu pedido se enviará cuando recibamos el importe.',
-    'instructions' => 'Usa el número de pedido como concepto de la transferencia.',
-]);
-update_option('woocommerce_bacs_accounts', [[
-    'account_name'   => 'Neblina Editorial (FICTÍCIO)',
-    'account_number' => '',
-    'bank_name'      => 'Banco de ejemplo',
-    'sort_code'      => '',
-    'iban'           => 'ES00 0000 0000 0000 0000 0000',
-    'bic'            => '',
-]]);
-foreach (['cheque', 'cod', 'paypal'] as $gw) {
+foreach (['bacs', 'cheque', 'cod', 'paypal'] as $gw) {
     $s = get_option("woocommerce_{$gw}_settings", []);
     update_option("woocommerce_{$gw}_settings", array_merge((array) $s, ['enabled' => 'no']));
 }
-echo "pagamento: transferência (fictícia)\n";
+echo "pagamento: outros métodos desligados\n";
 
 // -----------------------------------------------------------------
 // E-mails da loja: remetente e cores da marca. Logo e rodapé vêm do tema
@@ -204,7 +197,8 @@ echo "e-mails: remetente + cores\n";
 
 // -----------------------------------------------------------------
 // Fatura e guia de remessa (PDF Invoices & Packing Slips)
-// Dados fiscais — FICTÍCIO até o cliente informar (razão social, NIF, endereço).
+// Quando o InvoiceXpress assumir a fatura legal, desligar a fatura daqui
+// (fica só a guia de remessa).
 // -----------------------------------------------------------------
 if (function_exists('WPO_WCPDF')) {
     // Logo da fatura: o do tema, copiado uma vez pra Biblioteca de Mídia.
@@ -224,14 +218,14 @@ if (function_exists('WPO_WCPDF')) {
         'paper_size'               => 'a4',
         'header_logo'              => (string) $logo_id,
         'header_logo_height'       => '14mm',
-        'shop_name'                => ['default' => 'Neblina Editorial (FICTÍCIO S.L.)'],
-        'vat_number'               => ['default' => 'B00000000'],
-        'shop_address_line_1'      => ['default' => 'Calle de Ejemplo, 1'],
-        'shop_address_city'        => ['default' => 'Madrid'],
-        'shop_address_postcode'    => ['default' => '28001'],
-        'shop_address_state'       => ['default' => 'Madrid'],
-        'shop_address_country'     => ['default' => 'ES'],
-        'shop_email_address'       => ['default' => get_option('admin_email')],
+        'shop_name'                => ['default' => 'EDITORA NEBLINA'],
+        'vat_number'               => ['default' => 'PT519120000'],
+        'shop_address_line_1'      => ['default' => 'Rua Dom Dinis, 53'],
+        'shop_address_city'        => ['default' => 'Foros de Salvaterra'],
+        'shop_address_postcode'    => ['default' => ''],
+        'shop_address_state'       => ['default' => 'Santarém'],
+        'shop_address_country'     => ['default' => 'PT'],
+        'shop_email_address'       => ['default' => 'hola@editorialneblina.com'],
         'footer'                   => ['default' => 'Neblina Editorial · editorialneblina.com'],
     ]));
 
@@ -260,7 +254,7 @@ if (function_exists('WPO_WCPDF')) {
     ]));
 
     delete_transient('wpo_wcpdf_new_install');   // sem o assistente de instalação
-    echo "fatura: dados (fictícios), numeração 2026-0001, guia de remessa\n";
+    echo "fatura: dados da editora, numeração 2026-0001, guia de remessa\n";
 }
 
 // -----------------------------------------------------------------
