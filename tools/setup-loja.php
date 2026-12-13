@@ -6,7 +6,7 @@
  *   php wp-content/themes/neblina/tools/setup-loja.php
  *
  * Empresa vendedora portuguesa (EDITORA NEBLINA, NIF 519120000). IVA conforme o
- * contador (Carlos, 11/11/2026). Ainda FICTÍCIO: valores de frete e código postal.
+ * contador (Carlos, 11/11/2026). Ainda FICTÍCIO: valores de frete.
  *
  * Pagamento: Stripe, configurado à parte em tools/setup-stripe.php.
  */
@@ -25,11 +25,11 @@ if (!class_exists('WooCommerce')) {
 $eu = WC()->countries->get_european_union_countries();
 
 $options = [
-    // Sede da editora (o Stripe também lê daqui ao conectar). Falta o código postal.
+    // Sede da editora (o Stripe também lê daqui ao conectar)..
     'woocommerce_store_address'           => 'Rua Dom Dinis, 53',
     'woocommerce_store_address_2'         => '',
     'woocommerce_store_city'              => 'Foros de Salvaterra',
-    'woocommerce_store_postcode'          => '',
+    'woocommerce_store_postcode'          => '2120-229',
     'woocommerce_default_country'         => 'PT',
 
     // Vende e entrega só na União Europeia
@@ -222,7 +222,7 @@ if (function_exists('WPO_WCPDF')) {
         'vat_number'               => ['default' => 'PT519120000'],
         'shop_address_line_1'      => ['default' => 'Rua Dom Dinis, 53'],
         'shop_address_city'        => ['default' => 'Foros de Salvaterra'],
-        'shop_address_postcode'    => ['default' => ''],
+        'shop_address_postcode'    => ['default' => '2120-229'],
         'shop_address_state'       => ['default' => 'Santarém'],
         'shop_address_country'     => ['default' => 'PT'],
         'shop_email_address'       => ['default' => 'hola@editorialneblina.com'],
