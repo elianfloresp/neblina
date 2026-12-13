@@ -43,13 +43,13 @@ function neblina_ix_textos($order) {
         return [
             'subject' => "Fatura do pedido nº {$n} · Neblina Editorial",
             'heading' => 'Sua fatura',
-            'body'    => ($nome ? "Olá, {$nome}." : 'Olá.') . "\n\nSegue em anexo a fatura do seu pedido nº {$n}.\n\nAgradecemos a sua compra.",
+            'body'    => ($nome ? "Olá, {$nome}." : 'Olá.') . "\n\nSegue em anexo a fatura do seu pedido nº {$n}.\n\nSe tiver alguma dúvida, escreva para hola@editorialneblina.com com o número do pedido.\n\nAgradecemos a sua compra.",
         ];
     }
     return [
         'subject' => "Factura del pedido n.º {$n} · Neblina Editorial",
         'heading' => 'Tu factura',
-        'body'    => ($nome ? "Hola, {$nome}." : 'Hola.') . "\n\nTe enviamos adjunta la factura de tu pedido n.º {$n}.\n\nGracias por tu compra.",
+        'body'    => ($nome ? "Hola, {$nome}." : 'Hola.') . "\n\nTe enviamos adjunta la factura de tu pedido n.º {$n}.\n\nSi tienes alguna duda, escríbenos a hola@editorialneblina.com indicando el número de pedido.\n\nGracias por tu compra.",
     ];
 }
 
