@@ -210,3 +210,41 @@ add_action('wpo_wcpdf_after_html', function ($type, $document) {
         unset($GLOBALS['neblina_pdf_locale'][$id]);
     }
 }, 10, 2);
+
+// O PDF do plugin não é fatura: em Portugal a fatura só vale emitida por software
+// certificado (InvoiceXpress). Aqui ele vira um resumo do pedido, no idioma do pedido,
+// com aviso de que a fatura chega à parte.
+function neblina_pdf_lang($order): string {
+    $lang = $order instanceof WC_Order ? (string) $order->get_meta('_neblina_lang') : '';
+    return $lang === 'pt' ? 'pt' : 'es';
+}
+
+function neblina_pdf_textos($order): array {
+    return neblina_pdf_lang($order) === 'pt'
+        ? ['titulo' => 'Resumo do pedido', 'numero' => 'N.º do resumo:', 'arquivo' => 'resumo-pedido',
+           'aviso' => 'Este documento é apenas um resumo do seu pedido e não é uma fatura. A fatura é enviada à parte, por e-mail.']
+        : ['titulo' => 'Resumen del pedido', 'numero' => 'N.º de resumen:', 'arquivo' => 'resumen-pedido',
+           'aviso' => 'Este documento es solo un resumen de su pedido y no es una factura. La factura se envía por separado, por correo electrónico.'];
+}
+
+add_filter('wpo_wcpdf_document_title', function ($title, $document) {
+    if (!is_object($document) || $document->get_type() !== 'invoice') return $title;
+    return neblina_pdf_textos($document->order ?? null)['titulo'];
+}, 10, 2);
+
+add_filter('wpo_wcpdf_document_number_title', function ($title, $document) {
+    if (!is_object($document) || $document->get_type() !== 'invoice') return $title;
+    return neblina_pdf_textos($document->order ?? null)['numero'];
+}, 10, 2);
+
+add_filter('wpo_wcpdf_filename', function ($filename, $type, $order_ids) {
+    if ($type !== 'invoice' || count((array) $order_ids) !== 1) return $filename;
+    $order = wc_get_order(reset($order_ids));
+    if (!$order) return $filename;
+    return neblina_pdf_textos($order)['arquivo'] . '-' . $order->get_order_number() . '.pdf';
+}, 10, 3);
+
+add_action('wpo_wcpdf_after_order_details', function ($type, $order) {
+    if ($type !== 'invoice') return;
+    echo '<p style="margin-top:12px;font-size:9pt;">' . esc_html(neblina_pdf_textos($order)['aviso']) . '</p>';
+}, 10, 2);
