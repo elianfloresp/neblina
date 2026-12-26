@@ -6,7 +6,7 @@
  * InvoiceXpress só aceita o nome de uma taxa que exista na conta. Aqui o nome
  * vira "IVA" + percentual (IVA6, IVA23...), o padrão das contas portuguesas.
  * Cada taxa usada precisa existir na conta do InvoiceXpress (Configurações >
- * Impostos e AT): hoje só IVA6.
+ * Impostos e AT): hoje IVA6 (Portugal) e IVA4 (Espanha).
  */
 
 if (!defined('ABSPATH')) exit;
